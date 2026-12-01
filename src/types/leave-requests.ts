@@ -82,6 +82,8 @@ export interface TeacherLeaveRequest {
   start_date: string;
   end_date: string;
   reason: string;
+  duration?: 'full_day' | 'half_day';
+  session?: 'first_half' | 'second_half' | null;
   status: 'pending' | 'approved' | 'rejected';
   reviewed_by?: string | null;
   created_at: string;
@@ -97,6 +99,8 @@ export interface TeacherLeaveRequestPayload {
   start_date: string;
   end_date: string;
   reason: string;
+  duration?: 'full_day' | 'half_day';
+  session?: 'first_half' | 'second_half' | null;
 }
 
 export interface ListTeacherLeaveRequestsParams {

@@ -306,7 +306,9 @@ export function PrincipalTeacherLeaveRequests({
                         {formatDate(request.start_date)}
                       </p>
                       <p className={cn(type.caption, 'tabular-nums')}>
-                        {request.start_date.slice(0, 10) === request.end_date.slice(0, 10)
+                        {request.duration === 'half_day'
+                          ? `${t('leave.teacher.halfDay', 'Half Day')} · ${request.session === 'first_half' ? t('leave.teacher.firstHalf', 'First Half') : request.session === 'second_half' ? t('leave.teacher.secondHalf', 'Second Half') : t('leave.teacher.sessionUnknown', 'Session unavailable')}`
+                          : request.start_date.slice(0, 10) === request.end_date.slice(0, 10)
                           ? `${days} ${t('leave.day', 'day')}`
                           : `${t('pagination.to', 'to')} ${formatDate(request.end_date)} · ${days} ${t('leave.days', 'days')}`}
                       </p>

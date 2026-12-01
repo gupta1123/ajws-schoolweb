@@ -42,6 +42,8 @@ const EMPTY_FORM: TeacherLeaveRequestPayload = {
   start_date: '',
   end_date: '',
   reason: '',
+  duration: 'full_day',
+  session: null,
 };
 
 function statusClass(status: TeacherLeaveRequest['status']) {
@@ -125,6 +127,8 @@ export function TeacherLeaveRequests() {
       start_date: request.start_date.slice(0, 10),
       end_date: request.end_date.slice(0, 10),
       reason: request.reason,
+      duration: request.duration || 'full_day',
+      session: request.session || null,
     });
     setError(null);
     setDialogOpen(true);
@@ -136,6 +140,14 @@ export function TeacherLeaveRequests() {
     }
     if (form.end_date < form.start_date) {
       return t('leave.teacher.invalidRange', 'End date cannot be before the start date.');
+    }
+    if (form.duration === 'half_day') {
+      if (form.start_date !== form.end_date) {
+        return t('leave.teacher.halfDayDateError', 'Half-day leave must start and end on the same date.');
+      }
+      if (form.session !== 'first_half' && form.session !== 'second_half') {
+        return t('leave.teacher.sessionRequired', 'Choose First Half or Second Half.');
+      }
     }
     return null;
   };
@@ -150,7 +162,12 @@ export function TeacherLeaveRequests() {
 
     setSaving(true);
     setError(null);
-    const payload = { ...form, reason: form.reason.trim() };
+    const payload = {
+      ...form,
+      reason: form.reason.trim(),
+      duration: form.duration || 'full_day',
+      session: form.duration === 'half_day' ? form.session : null,
+    };
 
     try {
       const response = editingRequest
@@ -241,6 +258,7 @@ export function TeacherLeaveRequests() {
         <AlertTitle>{t('leave.teacher.dailyLimitTitle', 'Daily leave limit')}</AlertTitle>
         <AlertDescription>
           {t('leave.teacher.dailyLimit', 'Only three active teacher leave requests are allowed for any date. A fourth request is automatically blocked by the system.')}
+          {' '}{t('leave.teacher.halfDaySlotHint', 'Each full-day or half-day request uses one slot. Rejected requests do not use a slot.')}
         </AlertDescription>
       </Alert>
 
@@ -304,7 +322,14 @@ export function TeacherLeaveRequests() {
                     </TableRow>
                   ) : requests.map(request => (
                     <TableRow key={request.id}>
-                      <TableCell className="whitespace-nowrap">{formatDate(request.start_date)} – {formatDate(request.end_date)}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {formatDate(request.start_date)} – {formatDate(request.end_date)}
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {request.duration === 'half_day'
+                            ? `${t('leave.teacher.halfDay', 'Half Day')} · ${request.session === 'first_half' ? t('leave.teacher.firstHalf', 'First Half') : request.session === 'second_half' ? t('leave.teacher.secondHalf', 'Second Half') : t('leave.teacher.sessionUnknown', 'Session unavailable')}`
+                            : t('leave.teacher.fullDay', 'Full Day')}
+                        </p>
+                      </TableCell>
                       <TableCell className="max-w-md whitespace-pre-wrap">{request.reason}</TableCell>
                       <TableCell>{formatDate(request.created_at)}</TableCell>
                       <TableCell><span className={`rounded-full px-2 py-1 text-xs font-medium ${statusClass(request.status)}`}>{t(`leave.status.${request.status}`, request.status)}</span></TableCell>
@@ -344,12 +369,45 @@ export function TeacherLeaveRequests() {
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
+                <Label htmlFor="teacher-leave-duration">{t('leave.teacher.duration', 'Leave Duration')}</Label>
+                <select
+                  id="teacher-leave-duration"
+                  className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                  value={form.duration || 'full_day'}
+                  onChange={event => {
+                    const duration = event.target.value as 'full_day' | 'half_day';
+                    setForm(value => ({ ...value, duration, session: null, end_date: duration === 'half_day' ? value.start_date : value.end_date }));
+                  }}
+                >
+                  <option value="full_day">{t('leave.teacher.fullDay', 'Full Day')}</option>
+                  <option value="half_day">{t('leave.teacher.halfDay', 'Half Day')}</option>
+                </select>
+              </div>
+              {form.duration === 'half_day' && (
+                <div className="space-y-2">
+                  <Label htmlFor="teacher-leave-session">{t('leave.teacher.session', 'Session')}</Label>
+                  <select
+                    id="teacher-leave-session"
+                    className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                    value={form.session || ''}
+                    onChange={event => setForm(value => ({ ...value, session: (event.target.value || null) as TeacherLeaveRequestPayload['session'] }))}
+                  >
+                    <option value="">{t('leave.teacher.chooseSession', 'Choose session')}</option>
+                    <option value="first_half">{t('leave.teacher.firstHalf', 'First Half')}</option>
+                    <option value="second_half">{t('leave.teacher.secondHalf', 'Second Half')}</option>
+                  </select>
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
                 <Label htmlFor="teacher-leave-start">{t('leave.filters.startDate', 'Start Date')}</Label>
-                <Input id="teacher-leave-start" type="date" value={form.start_date} onChange={event => setForm(value => ({ ...value, start_date: event.target.value, end_date: value.end_date && value.end_date < event.target.value ? event.target.value : value.end_date }))} />
+                <Input id="teacher-leave-start" type="date" value={form.start_date} onChange={event => setForm(value => ({ ...value, start_date: event.target.value, end_date: value.duration === 'half_day' || (value.end_date && value.end_date < event.target.value) ? event.target.value : value.end_date }))} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="teacher-leave-end">{t('leave.filters.endDate', 'End Date')}</Label>
-                <Input id="teacher-leave-end" type="date" min={form.start_date || undefined} value={form.end_date} onChange={event => setForm(value => ({ ...value, end_date: event.target.value }))} />
+                <Input id="teacher-leave-end" type="date" disabled={form.duration === 'half_day'} min={form.start_date || undefined} value={form.end_date} onChange={event => setForm(value => ({ ...value, end_date: event.target.value }))} />
+                {form.duration === 'half_day' && <p className="text-xs text-muted-foreground">{t('leave.teacher.halfDayDateHint', 'Half-day leave applies to one date only.')}</p>}
               </div>
             </div>
             <div className="space-y-2">
