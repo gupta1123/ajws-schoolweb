@@ -775,7 +775,11 @@
       "search": "Search homework...",
       "title": "Homework Assignments",
       "subtitle": "List of homework assignments you've created",
-      "fetchFailed": "Failed to fetch data"
+      "fetchFailed": "Failed to fetch data",
+      "submittedDate": "Submitted Date",
+      "dueDate": "Due Date",
+      "dateUnavailable": "Date unavailable",
+      "noDueDate": "No due date"
     },
     "empty": {
       "title": "No homework found",

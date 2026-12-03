@@ -46,6 +46,7 @@ export default function HomeworkPage() {
   const { t } = useI18n();
   const canManageHomework = user?.role === 'teacher' || user?.role === 'admin' || user?.role === 'principal';
   const isTeacher = user?.role === 'teacher';
+  const showHomeworkDates = user?.role === 'admin' || user?.role === 'principal';
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSubject, setSelectedSubject] = useState('all');
@@ -431,6 +432,28 @@ export default function HomeworkPage() {
                               </>
                             )}
                           </p>
+                          {showHomeworkDates && (
+                            <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                              <div className="flex flex-wrap items-baseline gap-x-1">
+                                <dt className="text-muted-foreground">{t('homeworkTeacher.list.submittedDate', 'Submitted Date')}:</dt>
+                                <dd className="font-medium tabular-nums">
+                                  {assignment.created_at && !Number.isNaN(new Date(assignment.created_at).getTime())
+                                    ? <time dateTime={assignment.created_at}>{formatDate(assignment.created_at)}</time>
+                                    : t('homeworkTeacher.list.dateUnavailable', 'Date unavailable')}
+                                </dd>
+                              </div>
+                              <div className="flex flex-wrap items-baseline gap-x-1">
+                                <dt className="text-muted-foreground">{t('homeworkTeacher.list.dueDate', 'Due Date')}:</dt>
+                                <dd className="font-medium tabular-nums">
+                                  {assignment.due_date
+                                    ? !Number.isNaN(new Date(assignment.due_date).getTime())
+                                      ? <time dateTime={assignment.due_date}>{formatDate(assignment.due_date)}</time>
+                                      : t('homeworkTeacher.list.dateUnavailable', 'Date unavailable')
+                                    : t('homeworkTeacher.list.noDueDate', 'No due date')}
+                                </dd>
+                              </div>
+                            </dl>
+                          )}
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           {individual && (
@@ -442,7 +465,7 @@ export default function HomeworkPage() {
                               </Pill>
                             </span>
                           )}
-                          {group.showDate && assignment.due_date && (
+                          {!showHomeworkDates && group.showDate && assignment.due_date && (
                             <span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">{formatDate(assignment.due_date)}</span>
                           )}
                           <div className="flex gap-0.5">
